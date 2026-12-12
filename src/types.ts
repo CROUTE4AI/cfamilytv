@@ -262,30 +262,32 @@ export const AD_PRODUCTS: AdProductSpec[] = [
   },
 ];
 
+const BASE = import.meta.env.BASE_URL;
+
 export const GENERATED_THUMBNAILS: { label: string; url: string }[] = [
   {
     label: 'Network Broadcast Studio',
-    url: '/src/assets/images/hero_network_premiere_1797057121137.jpg',
+    url: `${BASE}src/assets/images/hero_network_premiere_1797057121137.jpg`,
   },
   {
     label: 'Family Talk Studio',
-    url: '/src/assets/images/cat_family_talk_1797057122050.jpg',
+    url: `${BASE}src/assets/images/cat_family_talk_1797057122050.jpg`,
   },
   {
     label: 'Independent Cinema Shoot',
-    url: '/src/assets/images/cat_family_movies_1797057120352.jpg',
+    url: `${BASE}src/assets/images/cat_family_movies_1797057120352.jpg`,
   },
   {
     label: 'Family Living Kitchen',
-    url: '/src/assets/images/cat_family_living_1797057120193.jpg',
+    url: `${BASE}src/assets/images/cat_family_living_1797057120193.jpg`,
   },
   {
     label: 'Local Business Spotlight',
-    url: '/src/assets/images/cat_business_network_1797057120587.jpg',
+    url: `${BASE}src/assets/images/cat_business_network_1797057120587.jpg`,
   },
   {
     label: 'Community News & Sports',
-    url: '/src/assets/images/cat_family_news_sports_1797057122468.jpg',
+    url: `${BASE}src/assets/images/cat_family_news_sports_1797057122468.jpg`,
   },
 ];
 
@@ -298,7 +300,7 @@ export const STARTER_VIDEOS: Omit<VideoProgram, 'createdAt' | 'updatedAt'>[] = [
     category: 'Family Talk',
     division: 'Family TV Network',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-    thumbnailUrl: '/src/assets/images/hero_network_premiere_1797057121137.jpg',
+    thumbnailUrl: `${BASE}src/assets/images/hero_network_premiere_1797057121137.jpg`,
     duration: '18:40',
     creatorUid: 'network_editorial',
     creatorName: 'Family House Hold Studio',
@@ -315,7 +317,7 @@ export const STARTER_VIDEOS: Omit<VideoProgram, 'createdAt' | 'updatedAt'>[] = [
     category: 'Family Talk',
     division: 'Family TV Network',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-    thumbnailUrl: '/src/assets/images/cat_family_talk_1797057122050.jpg',
+    thumbnailUrl: `${BASE}src/assets/images/cat_family_talk_1797057122050.jpg`,
     duration: '26:15',
     creatorUid: 'studio_talk',
     creatorName: 'Marcus & Elena Vance',
@@ -332,7 +334,7 @@ export const STARTER_VIDEOS: Omit<VideoProgram, 'createdAt' | 'updatedAt'>[] = [
     category: 'Family Living',
     division: 'Family Streaming',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-    thumbnailUrl: '/src/assets/images/cat_family_living_1797057120193.jpg',
+    thumbnailUrl: `${BASE}src/assets/images/cat_family_living_1797057120193.jpg`,
     duration: '14:22',
     creatorUid: 'living_kitchen',
     creatorName: 'Claire Bennett',
@@ -349,7 +351,7 @@ export const STARTER_VIDEOS: Omit<VideoProgram, 'createdAt' | 'updatedAt'>[] = [
     category: 'Family Business Network',
     division: 'Family Advertising',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
-    thumbnailUrl: '/src/assets/images/cat_business_network_1797057120587.jpg',
+    thumbnailUrl: `${BASE}src/assets/images/cat_business_network_1797057120587.jpg`,
     duration: '08:45',
     creatorUid: 'business_desk',
     creatorName: 'Family Business Desk',
@@ -366,7 +368,7 @@ export const STARTER_VIDEOS: Omit<VideoProgram, 'createdAt' | 'updatedAt'>[] = [
     category: 'Family Movies',
     division: 'Family Streaming',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
-    thumbnailUrl: '/src/assets/images/cat_family_movies_1797057120352.jpg',
+    thumbnailUrl: `${BASE}src/assets/images/cat_family_movies_1797057120352.jpg`,
     duration: '32:10',
     creatorUid: 'cinema_collective',
     creatorName: 'Northside Cinema Collective',
@@ -383,7 +385,7 @@ export const STARTER_VIDEOS: Omit<VideoProgram, 'createdAt' | 'updatedAt'>[] = [
     category: 'Family Sports',
     division: 'Family News & Media',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
-    thumbnailUrl: '/src/assets/images/cat_family_news_sports_1797057122468.jpg',
+    thumbnailUrl: `${BASE}src/assets/images/cat_family_news_sports_1797057122468.jpg`,
     duration: '11:05',
     creatorUid: 'news_sports_desk',
     creatorName: 'cfamilys Sports Desk',

@@ -105,7 +105,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
               <img
                 src={
                   featuredVideo?.thumbnailUrl ||
-                  '/src/assets/images/hero_network_premiere_1797057121137.jpg'
+                  `${import.meta.env.BASE_URL}src/assets/images/hero_network_premiere_1797057121137.jpg`
                 }
                 alt={featuredVideo?.title || 'Family House Hold Media Network Broadcast Studio'}
                 referrerPolicy="no-referrer"
