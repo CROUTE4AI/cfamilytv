@@ -1,0 +1,8 @@
+{
+  "name": "Family House Hold Media Network",
+  "description": "Media streaming distribution, creator social network, original programming, and commercial advertising platform by Family House Hold Services Inc. (NAICS 516210) at cfamilys.com.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,421 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'croute4ai@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPublicUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'followersCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'bio', 'role', 'followersCount', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 280)) &&
+        data.role in ['member', 'creator', 'admin'] &&
+        data.followersCount is number && data.followersCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateUserInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() <= 200 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'description', 'category', 'division', 'videoUrl',
+          'thumbnailUrl', 'duration', 'creatorUid', 'creatorName', 'featured',
+          'status', 'likesCount', 'viewsCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'description', 'category', 'division', 'videoUrl',
+          'thumbnailUrl', 'duration', 'creatorUid', 'creatorName', 'featured',
+          'status', 'likesCount', 'viewsCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() >= 4 && data.description.size() <= 1200 &&
+        data.category in ['Family Movies', 'Family Talk', 'Family News', 'Family Sports', 'Family Living', 'Family Business Network'] &&
+        data.division in ['Family Streaming', 'Family TV Network', 'Family Social', 'Family News & Media', 'Family Advertising'] &&
+        data.videoUrl is string && data.videoUrl.size() >= 1 && data.videoUrl.size() <= 600 &&
+        data.thumbnailUrl is string && data.thumbnailUrl.size() >= 1 && data.thumbnailUrl.size() <= 600 &&
+        data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 20 &&
+        isValidId(data.creatorUid) &&
+        data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80 &&
+        data.featured is bool &&
+        data.status in ['published', 'draft'] &&
+        data.likesCount is number && data.likesCount >= 0 &&
+        data.viewsCount is number && data.viewsCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVideoLike(data) {
+      return data.keys().hasAll(['uid', 'videoId', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'videoId', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isValidId(data.videoId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVideoComment(data) {
+      return data.keys().hasAll(['id', 'videoId', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'videoId', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.videoId) &&
+        isValidId(data.authorUid) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['id', 'authorUid', 'authorName', 'topic', 'body', 'status', 'likesCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'authorUid', 'authorName', 'topic', 'body', 'status', 'likesCount', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.authorUid) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.topic in ['General', 'Creator Spotlight', 'Production', 'Local Business', 'Community'] &&
+        data.body is string && data.body.size() >= 2 && data.body.size() <= 800 &&
+        data.status in ['published', 'archived'] &&
+        data.likesCount is number && data.likesCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPostLike(data) {
+      return data.keys().hasAll(['uid', 'postId', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'postId', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isValidId(data.postId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFollow(data) {
+      return data.keys().hasAll(['followerUid', 'creatorUid', 'createdAt']) &&
+        data.keys().hasOnly(['followerUid', 'creatorUid', 'createdAt']) &&
+        isValidId(data.followerUid) &&
+        isValidId(data.creatorUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdInquiry(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'businessName', 'contactName', 'contactEmail',
+          'adProduct', 'monthlyBudget', 'headline', 'targetUrl', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'businessName', 'contactName', 'contactEmail',
+          'adProduct', 'monthlyBudget', 'headline', 'targetUrl', 'notes',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 80 &&
+        data.contactEmail is string && data.contactEmail.size() >= 4 && data.contactEmail.size() <= 160 &&
+        data.adProduct is string && data.adProduct.size() >= 2 && data.adProduct.size() <= 80 &&
+        data.monthlyBudget is number && data.monthlyBudget >= 0 &&
+        data.headline is string && data.headline.size() >= 3 && data.headline.size() <= 140 &&
+        data.targetUrl is string && data.targetUrl.size() >= 4 && data.targetUrl.size() <= 300 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 600)) &&
+        data.status in ['pending', 'approved', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActiveAd(data) {
+      return data.keys().hasAll([
+          'id', 'businessName', 'adProduct', 'placement', 'headline',
+          'ctaLabel', 'targetUrl', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'businessName', 'adProduct', 'placement', 'headline',
+          'ctaLabel', 'targetUrl', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.adProduct is string && data.adProduct.size() >= 2 && data.adProduct.size() <= 80 &&
+        data.placement in ['homepage_banner', 'category_banner', 'preroll_15s', 'featured_sponsor'] &&
+        data.headline is string && data.headline.size() >= 3 && data.headline.size() <= 140 &&
+        data.ctaLabel is string && data.ctaLabel.size() >= 2 && data.ctaLabel.size() <= 40 &&
+        data.targetUrl is string && data.targetUrl.size() >= 4 && data.targetUrl.size() <= 300 &&
+        data.status in ['active', 'paused'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Public creator/member profiles (no PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        isValidPublicUser(incoming()) &&
+        incoming().uid == userId &&
+        incoming().role == 'member' &&
+        incoming().followersCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidPublicUser(incoming()) && (
+        isAdmin() || (
+          isOwner(userId) &&
+          incoming().uid == existing().uid &&
+          incoming().role == existing().role &&
+          incoming().followersCount == existing().followersCount &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'updatedAt'])
+        )
+      );
+
+      // Isolated Private PII
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId) &&
+          isValidPrivateUserInfo(incoming()) &&
+          incoming().uid == userId &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin()) &&
+          isValidPrivateUserInfo(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+      }
+
+      // Creator followers
+      match /followers/{followerId} {
+        allow get: if isValidId(userId) && isValidId(followerId);
+        allow create: if isValidId(userId) && isValidId(followerId) &&
+          isOwner(followerId) &&
+          userId != followerId &&
+          isValidFollow(incoming()) &&
+          incoming().followerUid == followerId &&
+          incoming().creatorUid == userId &&
+          incoming().createdAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(followerId) && (isOwner(followerId) || isAdmin());
+      }
+    }
+
+    // Video Catalog
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (
+        existing().status == 'published' ||
+        isOwner(existing().creatorUid) ||
+        isAdmin()
+      );
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isVerified() && isValidId(videoId) &&
+        isValidVideo(incoming()) &&
+        incoming().id == videoId &&
+        incoming().likesCount == 0 &&
+        incoming().viewsCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().creatorUid == request.auth.uid &&
+            incoming().featured == false
+          )
+        );
+      allow update: if isVerified() && isValidId(videoId) && isValidVideo(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().creatorUid == existing().creatorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(existing().creatorUid) &&
+            incoming().featured == existing().featured &&
+            incoming().likesCount == existing().likesCount &&
+            incoming().viewsCount == existing().viewsCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'division', 'videoUrl', 'thumbnailUrl', 'duration', 'status', 'updatedAt'])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            (
+              (
+                incoming().likesCount == existing().likesCount + 1 &&
+                !exists(/databases/$(database)/documents/videos/$(videoId)/likes/$(request.auth.uid)) &&
+                existsAfter(/databases/$(database)/documents/videos/$(videoId)/likes/$(request.auth.uid))
+              ) ||
+              (
+                incoming().likesCount == existing().likesCount - 1 &&
+                exists(/databases/$(database)/documents/videos/$(videoId)/likes/$(request.auth.uid)) &&
+                !existsAfter(/databases/$(database)/documents/videos/$(videoId)/likes/$(request.auth.uid))
+              )
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(videoId) && (isOwner(existing().creatorUid) || isAdmin());
+
+      match /likes/{userId} {
+        allow get: if isValidId(videoId) && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(videoId) && isValidId(userId) && isOwner(userId) &&
+          isValidVideoLike(incoming()) &&
+          incoming().uid == userId &&
+          incoming().videoId == videoId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/videos/$(videoId)) &&
+          getAfter(/databases/$(database)/documents/videos/$(videoId)).data.likesCount == get(/databases/$(database)/documents/videos/$(videoId)).data.likesCount + 1;
+        allow delete: if isValidId(videoId) && isValidId(userId) && isOwner(userId) &&
+          exists(/databases/$(database)/documents/videos/$(videoId)) &&
+          getAfter(/databases/$(database)/documents/videos/$(videoId)).data.likesCount == get(/databases/$(database)/documents/videos/$(videoId)).data.likesCount - 1;
+      }
+
+      match /comments/{commentId} {
+        allow get: if isValidId(videoId) && isValidId(commentId) &&
+          exists(/databases/$(database)/documents/videos/$(videoId)) &&
+          get(/databases/$(database)/documents/videos/$(videoId)).data.status == 'published';
+        allow list: if isValidId(videoId) &&
+          exists(/databases/$(database)/documents/videos/$(videoId)) &&
+          get(/databases/$(database)/documents/videos/$(videoId)).data.status == 'published';
+        allow create: if isVerified() && isValidId(videoId) && isValidId(commentId) &&
+          isValidVideoComment(incoming()) &&
+          incoming().id == commentId &&
+          incoming().videoId == videoId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/videos/$(videoId));
+        allow delete: if isVerified() && isValidId(videoId) && isValidId(commentId) &&
+          (isOwner(existing().authorUid) || isAdmin());
+      }
+    }
+
+    // Family Social Community Posts
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (existing().status == 'published' || isOwner(existing().authorUid) || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isVerified() && isValidId(postId) &&
+        isValidPost(incoming()) &&
+        incoming().id == postId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'published' &&
+        incoming().likesCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(postId) && isValidPost(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            (
+              (
+                incoming().likesCount == existing().likesCount + 1 &&
+                !exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)) &&
+                existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+              ) ||
+              (
+                incoming().likesCount == existing().likesCount - 1 &&
+                exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)) &&
+                !existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+              )
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(postId) && (isOwner(existing().authorUid) || isAdmin());
+
+      match /likes/{userId} {
+        allow get: if isValidId(postId) && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(postId) && isValidId(userId) && isOwner(userId) &&
+          isValidPostLike(incoming()) &&
+          incoming().uid == userId &&
+          incoming().postId == postId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          getAfter(/databases/$(database)/documents/posts/$(postId)).data.likesCount == get(/databases/$(database)/documents/posts/$(postId)).data.likesCount + 1;
+        allow delete: if isValidId(postId) && isValidId(userId) && isOwner(userId) &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          getAfter(/databases/$(database)/documents/posts/$(postId)).data.likesCount == get(/databases/$(database)/documents/posts/$(postId)).data.likesCount - 1;
+      }
+    }
+
+    // Private Advertiser Inquiries (PII Protected)
+    match /adInquiries/{inquiryId} {
+      allow get: if isVerified() && isValidId(inquiryId) && (isOwner(existing().ownerUid) || isAdmin());
+      allow list: if isVerified() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(inquiryId) &&
+        isValidAdInquiry(incoming()) &&
+        incoming().id == inquiryId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(inquiryId) &&
+        isValidAdInquiry(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().status != 'archived' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    // Public Approved Ads (No PII)
+    match /activeAds/{adId} {
+      allow get: if isValidId(adId) && (existing().status == 'active' || isAdmin());
+      allow list: if resource.data.status == 'active' || isAdmin();
+      allow create: if isAdmin() && isValidId(adId) &&
+        isValidActiveAd(incoming()) &&
+        incoming().id == adId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(adId) &&
+        isValidActiveAd(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'headline', 'ctaLabel', 'targetUrl', 'placement', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    // One-time catalog seed sentinel
+    match /meta/{docId} {
+      allow get: if isValidId(docId) && isVerified();
+      allow create: if isAdmin() && docId == 'catalogSeed' &&
+        incoming().keys().hasAll(['seededBy', 'seededAt']) &&
+        incoming().keys().hasOnly(['seededBy', 'seededAt']) &&
+        incoming().seededBy == request.auth.uid &&
+        incoming().seededAt == request.time;
+    }
+  }
+}
